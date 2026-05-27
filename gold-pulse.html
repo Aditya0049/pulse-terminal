@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldPulse | Live Market Analyzer</title>
+    <meta name="description" content="Institutional-grade Gold futures market analyzer.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: rgba(18, 18, 28, 0.85);
+            --bg-glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text-primary: #e8e8ed;
+            --text-secondary: #8b8b9e;
+            --text-muted: #4a4a5e;
+            --gold: #f0b90b;
+            --gold-dim: rgba(240, 185, 11, 0.15);
+            --green: #00e676;
+            --green-dim: rgba(0, 230, 118, 0.12);
+            --red: #ff1744;
+            --red-dim: rgba(255, 23, 68, 0.12);
+            --blue: #448aff;
+            --blue-dim: rgba(68, 138, 255, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg-primary); color: var(--text-primary); font-family: 'Inter', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        
+        .ambient-glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; filter: blur(180px); opacity: 0.07; pointer-events: none; z-index: 0; }
+        .glow-gold { background: var(--gold); top: -200px; left: -100px; }
+
+        .app-wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 32px; border-bottom: 1px solid var(--border); margin-bottom: 32px; }
+        .header-brand { display: flex; align-items: center; gap: 14px; }
+        .header-logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--gold), #d4a00a); display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 0 30px var(--gold-dim); color: #000; }
+        .header-title { font-size: 22px; font-weight: 800; }
+        .header-title span { color: var(--gold); }
+        .header-subtitle { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; font-weight: 600; }
+
+        .main-grid { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; backdrop-filter: blur(20px); margin-bottom: 24px; }
+        .card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+        .card-title::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--gold); }
+
+        .input-group { margin-bottom: 16px; }
+        .input-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px; }
+        .input-field { width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-glass); color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-size: 15px; outline: none; }
+        select.input-field { appearance: none; cursor: pointer; }
+
+        /* Gauge */
+        .gauge-container { display: flex; flex-direction: column; align-items: center; padding: 10px 0; }
+        .gauge-svg { width: 260px; height: 140px; }
+        .gauge-value { font-family: 'JetBrains Mono', monospace; font-size: 48px; font-weight: 800; margin-top: -10px; }
+        .gauge-label { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+
+        /* Stats Grid */
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-box { background: var(--bg-glass); border: 1px solid var(--border); border-radius: 12px; padding: 20px; text-align: center; }
+        .stat-box-value { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 800; }
+        .stat-box-label { font-size: 11px; color: var(--text-muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+
+        /* Insights */
+        .insight-item { display: flex; gap: 16px; padding: 16px; background: var(--bg-glass); border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--border); }
+        .insight-icon { font-size: 24px; }
+        .insight-text { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+        .insight-text strong { color: var(--text-primary); }
+
+        .status-badge { float: right; font-size: 10px; padding: 4px 8px; border-radius: 4px; background: var(--bg-glass); color: var(--text-muted); }
+        .live-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow glow-gold"></div>
+
+    <div class="app-wrapper">
+        <header class="header">
+            <div class="header-brand">
+                <div class="header-logo">∿</div>
+                <div>
+                    <div class="header-title">Gold<span>Pulse</span></div>
+                    <div class="header-subtitle">Live Market Sentiment & Edge Analyzer</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- Left Column: Inputs & Fetching -->
+            <div>
+                <div class="card">
+                    <div class="card-title">Market Feed</div>
+                    <div class="input-group">
+                        <label class="input-label">Live Price (Gold Proxy) <span id="statusBadge" class="status-badge">Connecting...</span></label>
+                        <input type="text" id="currentPrice" class="input-field" disabled placeholder="Fetching...">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Analysis Timeframe</label>
+                        <select id="timeframe" class="input-field" onchange="runAnalysis()">
+                            <option value="5">5 Minute (Scalp)</option>
+                            <option value="15">15 Minute (Intraday)</option>
+                            <option value="60" selected>1 Hour (Swing)</option>
+                            <option value="240">4 Hour (Macro)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Volatility Regime</div>
+                    <div id="volContent">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div>
+                <div class="card" style="border-color: var(--gold); box-shadow: 0 0 20px var(--gold-dim);">
+                    <div class="card-title" style="color: var(--gold);">Directional Probability</div>
+                    <div class="gauge-container">
+                        <svg class="gauge-svg" viewBox="0 0 220 130">
+                            <defs>
+                                <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stop-color="#ff1744"/> <!-- Bearish Red -->
+                                    <stop offset="50%" stop-color="#4a4a5e"/> <!-- Neutral Gray -->
+                                    <stop offset="100%" stop-color="#00e676"/> <!-- Bullish Green -->
+                                </linearGradient>
+                            </defs>
+                            <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16" stroke-linecap="round"/>
+                            <path id="gaugeArc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 283"/>
+                            <circle id="gaugeNeedle" cx="110" cy="20" r="8" fill="#fff" stroke="var(--bg-primary)" stroke-width="3"/>
+                        </svg>
+                        <div class="gauge-value" id="dirScore">—</div>
+                        <div class="gauge-label" id="dirLabel" style="color: var(--text-muted);">Awaiting Data</div>
+                    </div>
+                </div>
+
+                <div class="stat-grid" id="marketStats">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Live Quant Insights</div>
+                    <div id="insightList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const VOL_PROFILES = {
+            5:   { noise: 0.65, trendAuth: 0.35, label: '5-Min' },
+            15:  { noise: 0.50, trendAuth: 0.50, label: '15-Min' },
+            60:  { noise: 0.35, trendAuth: 0.65, label: '1-Hour' },
+            240: { noise: 0.22, trendAuth: 0.78, label: '4-Hour' }
+        };
+
+        let marketData = {
+            price: 0,
+            changePct: 0,
+            volume: 0,
+            high: 0,
+            low: 0
+        };
+
+        async function fetchLiveMarket() {
+            const badge = document.getElementById('statusBadge');
+            const priceInput = document.getElementById('currentPrice');
+            
+            try {
+                const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT');
+                const data = await res.json();
+                
+                marketData.price = parseFloat(data.lastPrice);
+                marketData.changePct = parseFloat(data.priceChangePercent);
+                marketData.volume = parseFloat(data.volume);
+                marketData.high = parseFloat(data.highPrice);
+                marketData.low = parseFloat(data.lowPrice);
+
+                priceInput.value = `$${marketData.price.toFixed(2)}`;
+                badge.innerHTML = `<span style="color:var(--green)">● LIVE FEED</span>`;
+                badge.classList.add('live-pulse');
+
+                runAnalysis();
+            } catch (e) {
+                badge.innerHTML = `<span style="color:var(--red)">Disconnected</span>`;
+                console.error(e);
+            }
+        }
+
+        function runAnalysis() {
+            if (!marketData.price) return;
+
+            const tf = parseInt(document.getElementById('timeframe').value);
+            const profile = VOL_PROFILES[tf];
+
+            // --- 1. DIRECTIONAL SCORE CALCULATOR (0 to 100) ---
+            // 50 = perfectly neutral. > 50 = Bullish. < 50 = Bearish.
+            let baseScore = 50;
+
+            // 24h Momentum: 1% move = 30 points of push (capped at 45)
+            let momentumPush = marketData.changePct * 30;
+            momentumPush = Math.max(-45, Math.min(45, momentumPush));
+
+            // Apply timeframe authority (Higher timeframe = we trust the 24h trend more)
+            let adjustedPush = momentumPush * profile.trendAuth;
+            
+            let finalScore = baseScore + adjustedPush;
+            finalScore = Math.max(5, Math.min(95, finalScore)); // Keep it within bounds
+
+            // --- 2. RENDER GAUGE ---
+            const arcLength = 283;
+            // The dash array fills from left to right.
+            const dashLen = (finalScore / 100) * arcLength;
+            document.getElementById('gaugeArc').setAttribute('stroke-dasharray', `${dashLen} ${arcLength}`);
+
+            // Move the needle indicator along the arc
+            const angle = Math.PI - ((finalScore / 100) * Math.PI);
+            const cx = 110 + 90 * Math.cos(angle);
+            const cy = 110 - 90 * Math.sin(angle);
+            document.getElementById('gaugeNeedle').setAttribute('cx', cx);
+            document.getElementById('gaugeNeedle').setAttribute('cy', cy);
+
+            let label = "";
+            let color = "";
+            if (finalScore >= 65) { label = "STRONG BULLISH"; color = "var(--green)"; }
+            else if (finalScore >= 55) { label = "MILD BULLISH"; color = "var(--green)"; }
+            else if (finalScore <= 35) { label = "STRONG BEARISH"; color = "var(--red)"; }
+            else if (finalScore <= 45) { label = "MILD BEARISH"; color = "var(--red)"; }
+            else { label = "NEUTRAL / CHOP"; color = "var(--text-muted)"; }
+
+            document.getElementById('dirScore').textContent = finalScore.toFixed(0);
+            document.getElementById('dirScore').style.color = color;
+            document.getElementById('dirLabel').textContent = label;
+            document.getElementById('dirLabel').style.color = color;
+
+            // --- 3. RENDER STATS ---
+            const range = marketData.high - marketData.low;
+            const positionInRange = ((marketData.price - marketData.low) / range) * 100;
+
+            document.getElementById('marketStats').innerHTML = `
+                <div class="stat-box">
+                    <div class="stat-box-value" style="color:${marketData.changePct >= 0 ? 'var(--green)' : 'var(--red)'}">${marketData.changePct > 0 ? '+' : ''}${marketData.changePct.toFixed(2)}%</div>
+                    <div class="stat-box-label">24H Momentum</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-value" style="color:var(--gold)">${positionInRange.toFixed(0)}%</div>
+                    <div class="stat-box-label">Range Position</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-value" style="color:var(--blue)">${marketData.volume.toFixed(0)}</div>
+                    <div class="stat-box-label">24H Volume</div>
+                </div>
+            `;
+
+            // --- 4. RENDER VOLATILITY REGIME ---
+            document.getElementById('volContent').innerHTML = `
+                <div style="margin-bottom:16px;">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; color:var(--text-secondary);">
+                        <span>Noise (False Breakouts)</span>
+                        <span style="color:var(--red); font-weight:700;">${(profile.noise * 100).toFixed(0)}%</span>
+                    </div>
+                    <div style="height:6px; background:var(--bg-primary); border-radius:3px; overflow:hidden;">
+                        <div style="height:100%; width:${profile.noise * 100}%; background:var(--red);"></div>
+                    </div>
+                </div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; color:var(--text-secondary);">
+                        <span>Trend Authority</span>
+                        <span style="color:var(--green); font-weight:700;">${(profile.trendAuth * 100).toFixed(0)}%</span>
+                    </div>
+                    <div style="height:6px; background:var(--bg-primary); border-radius:3px; overflow:hidden;">
+                        <div style="height:100%; width:${profile.trendAuth * 100}%; background:var(--green);"></div>
+                    </div>
+                </div>
+            `;
+
+            // --- 5. RENDER INSIGHTS ---
+            let insights = [];
+            
+            // Trend Insight
+            if (marketData.changePct > 0.5) {
+                insights.push({ icon: '📈', text: `Gold is exhibiting strong <strong>buy-side momentum</strong> (up ${marketData.changePct.toFixed(2)}% in 24h). Shorts are mathematically lower probability right now. Look for buy-the-dip setups.` });
+            } else if (marketData.changePct < -0.5) {
+                insights.push({ icon: '📉', text: `Gold is under heavy <strong>sell-side pressure</strong> (down ${Math.abs(marketData.changePct).toFixed(2)}% in 24h). Longs are fighting the macro trend. Look for short-the-rally setups.` });
+            } else {
+                insights.push({ icon: '⚖️', text: `Gold is currently <strong>range-bound and choppy</strong> (flat 24h momentum). Breakout trades are highly likely to fail in this environment. Trade the edges of the range.` });
+            }
+
+            // Range Insight
+            if (positionInRange > 90) {
+                insights.push({ icon: '⚠️', text: `Price is trading at the extreme <strong>upper boundary (top 10%)</strong> of its 24h range. Be careful buying breakouts here; liquidity sweeps are highly probable.` });
+            } else if (positionInRange < 10) {
+                insights.push({ icon: '⚠️', text: `Price is trading at the extreme <strong>lower boundary (bottom 10%)</strong> of its 24h range. Be careful shorting the hole; short-squeezes are highly probable.` });
+            }
+
+            // Timeframe Insight
+            if (profile.noise > 0.5) {
+                insights.push({ icon: '🔬', text: `You are analyzing the <strong>${profile.label} timeframe</strong>. Be aware that this timeframe has ${(profile.noise * 100).toFixed(0)}% noise. False signals are extremely common. Do not swing trade off this chart.` });
+            } else {
+                insights.push({ icon: '🔭', text: `You are analyzing the <strong>${profile.label} timeframe</strong>. This chart carries significant structural weight (${(profile.trendAuth * 100).toFixed(0)}% authority). When this chart trends, it usually follows through.` });
+            }
+
+            let insightHtml = "";
+            insights.forEach(ins => {
+                insightHtml += `<div class="insight-item"><div class="insight-icon">${ins.icon}</div><div class="insight-text">${ins.text}</div></div>`;
+            });
+            document.getElementById('insightList').innerHTML = insightHtml;
+        }
+
+        // Initialize
+        window.onload = () => {
+            fetchLiveMarket();
+            // Refresh market data every 10 seconds
+            setInterval(fetchLiveMarket, 10000);
+        };
+    </script>
+</body>
+</html>
